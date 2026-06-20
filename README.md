@@ -12,8 +12,11 @@ Most component libraries leave loading, empty, and error states as an exercise f
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173 — interactive demo of every component
-npm run build    # type-check + production bundle
+npm run dev              # http://localhost:5173 — interactive demo of every component
+npm run build            # type-check + production bundle
+npm run storybook        # http://localhost:6006 — component workshop + a11y panel
+npm run build-storybook  # static Storybook
+npx vitest run --project=storybook   # run every story's play-function test (headless Chromium)
 ```
 
 ## Architecture
@@ -29,10 +32,15 @@ src/
 │   ├── dialog/           # Radix-backed accessible modal
 │   ├── toast/            # ToastProvider + useToast() imperative API
 │   ├── combobox/         # WAI-ARIA combobox: type-ahead + keyboard nav
-│   └── form/             # Field (auto aria-wiring) + Input + Textarea
+│   ├── select/           # Radix Select (Field-aware trigger)
+│   ├── tabs/             # Radix Tabs
+│   ├── tooltip/          # Radix Tooltip
+│   ├── dropdown-menu/    # Radix DropdownMenu (action menu)
+│   └── form/             # Field + Input + Textarea + FormField (react-hook-form)
 ├── patterns/             # Layer 1 — compositions of primitives
 │   └── data-table/       # Generic DataTable<T>
-└── index.ts              # Public API surface
+├── index.ts              # Public API surface
+└── *.stories.tsx         # Storybook stories colocated with components
 ```
 
 | Layer | May import | Never imports |
@@ -108,6 +116,44 @@ Single-select, type-ahead filtering, full keyboard support (↑/↓/Home/End/Ent
 />
 ```
 
+### Select
+Radix Select — typeahead, keyboard nav, hidden native `<select>` for form submission. The trigger is Field-aware.
+
+```tsx
+<Select onValueChange={setTz}>
+  <SelectTrigger><SelectValue placeholder="Choose a timezone" /></SelectTrigger>
+  <SelectContent>
+    <SelectItem value="cet">Central European (CET)</SelectItem>
+    <SelectItem value="est">Eastern (EST)</SelectItem>
+  </SelectContent>
+</Select>
+```
+
+### Tabs / Tooltip / DropdownMenu
+Radix-backed, token-styled. Tabs give roving focus + arrow keys; Tooltip shows on hover **and** keyboard focus; DropdownMenu returns focus to its trigger on close.
+
+```tsx
+<Tabs defaultValue="overview">
+  <TabsList><TabsTrigger value="overview">Overview</TabsTrigger></TabsList>
+  <TabsContent value="overview">…</TabsContent>
+</Tabs>
+
+<Tooltip>
+  <TooltipTrigger asChild><Button>Hover me</Button></TooltipTrigger>
+  <TooltipContent>Helpful hint</TooltipContent>
+</Tooltip>
+
+<DropdownMenu>
+  <DropdownMenuTrigger asChild><Button>Actions</Button></DropdownMenuTrigger>
+  <DropdownMenuContent>
+    <DropdownMenuItem>Edit</DropdownMenuItem>
+    <DropdownMenuItem destructive>Delete</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
+```
+
+> `Tooltip` needs a single `<TooltipProvider>` high in the tree (see `src/main.tsx`).
+
 ### Form
 `Field` owns id / `aria-invalid` / `aria-describedby` wiring so labels, hints, and errors are always correctly associated.
 
@@ -116,6 +162,29 @@ Single-select, type-ahead filtering, full keyboard support (↑/↓/Home/End/Ent
   <Input type="email" name="email" />
 </Field>
 ```
+
+**react-hook-form** — `FormField` bridges `useController` validation straight into `Field`'s accessible error wiring:
+
+```tsx
+const { control, handleSubmit } = useForm<{ email: string }>();
+
+<FormField
+  control={control}
+  name="email"
+  label="Email"
+  required
+  rules={{ required: "Email is required", pattern: { value: /.+@.+/, message: "Invalid email" } }}
+  render={(field) => <Input type="email" {...field} />}
+/>
+```
+
+## Storybook & testing
+
+Stories are colocated (`*.stories.tsx`) and cover each component's states. The setup includes:
+
+- **`@storybook/addon-a11y`** — every story is checked against axe rules in the a11y panel.
+- **Light/dark toolbar toggle** — flips the `.dark` token theme live.
+- **Play-function tests** — interaction tests (open dialog, filter combobox, submit-and-validate form, sort table, hover tooltip) run in real headless Chromium via the Storybook Vitest addon: `npx vitest run --project=storybook`.
 
 ## Design principles
 

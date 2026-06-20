@@ -30,7 +30,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         data-loading={isLoading || undefined}
         {...props}
       >
-        {isLoading ? (
+        {/* asChild requires a single child element — pass it through untouched.
+            leadingIcon/loading decoration only applies to the native <button>. */}
+        {asChild ? (
+          children
+        ) : isLoading ? (
           <>
             <Spinner className="size-4" aria-hidden />
             {children}

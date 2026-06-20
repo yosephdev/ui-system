@@ -1,5 +1,26 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "./ui/button";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectGroup,
+  SelectLabel,
+} from "./ui/select/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs/tabs";
+import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "./ui/dropdown-menu/dropdown-menu";
+import { FormField } from "./ui/form/form-field";
 import {
   Dialog,
   DialogTrigger,
@@ -100,6 +121,19 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [emailError, setEmailError] = useState<string>();
   const { toast } = useToast();
+
+  // react-hook-form demo
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<{ username: string; role: string; bio: string }>({
+    defaultValues: { username: "", role: "", bio: "" },
+  });
+  const onRhfSubmit = handleSubmit(async (values) => {
+    await new Promise((r) => setTimeout(r, 900));
+    toast({ variant: "success", title: "Form submitted", description: `@${values.username} · ${values.role}` });
+  });
 
   const toggleDark = () => {
     setDark((d) => {
@@ -256,6 +290,128 @@ export default function App() {
               Error toast
             </Button>
           </div>
+        </Section>
+
+        {/* Select */}
+        <Section title="Select">
+          <div className="max-w-xs">
+            <Field label="Timezone">
+              <Select>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a timezone" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Europe</SelectLabel>
+                    <SelectItem value="cet">Central European (CET)</SelectItem>
+                    <SelectItem value="gmt">Greenwich Mean (GMT)</SelectItem>
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Americas</SelectLabel>
+                    <SelectItem value="est">Eastern (EST)</SelectItem>
+                    <SelectItem value="pst">Pacific (PST)</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </Section>
+
+        {/* Tabs */}
+        <Section title="Tabs">
+          <Tabs defaultValue="overview" className="max-w-lg">
+            <TabsList>
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="analytics">Analytics</TabsTrigger>
+              <TabsTrigger value="settings">Settings</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview">
+              <p className="text-sm text-[--fg-muted]">
+                Roving focus and arrow-key navigation come from Radix — try the ← / → keys.
+              </p>
+            </TabsContent>
+            <TabsContent value="analytics">
+              <p className="text-sm text-[--fg-muted]">Each panel is a labelled <code>tabpanel</code>.</p>
+            </TabsContent>
+            <TabsContent value="settings">
+              <p className="text-sm text-[--fg-muted]">Active tab is driven by <code>data-state</code>.</p>
+            </TabsContent>
+          </Tabs>
+        </Section>
+
+        {/* Tooltip & Menu */}
+        <Section title="Tooltip & Menu">
+          <div className="flex flex-wrap items-center gap-3">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="secondary">Hover or focus me</Button>
+              </TooltipTrigger>
+              <TooltipContent>Shows on hover and keyboard focus. Esc to dismiss.</TooltipContent>
+            </Tooltip>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary">Actions</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuLabel>Manage invoice</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => toast({ title: "Edit invoice" })}>Edit</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => toast({ title: "Duplicated" })}>Duplicate</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem destructive onSelect={() => toast({ variant: "danger", title: "Invoice deleted" })}>
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </Section>
+
+        {/* react-hook-form */}
+        <Section title="Form — react-hook-form">
+          <form onSubmit={onRhfSubmit} className="grid max-w-md gap-4">
+            <FormField
+              control={control}
+              name="username"
+              label="Username"
+              required
+              rules={{
+                required: "Username is required",
+                minLength: { value: 3, message: "At least 3 characters" },
+              }}
+              render={(field) => <Input placeholder="ada" {...field} />}
+            />
+            <FormField
+              control={control}
+              name="role"
+              label="Role"
+              required
+              rules={{ required: "Pick a role" }}
+              render={(field) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="editor">Editor</SelectItem>
+                    <SelectItem value="viewer">Viewer</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormField
+              control={control}
+              name="bio"
+              label="Bio"
+              hint="Validated and submitted via react-hook-form."
+              render={(field) => <Textarea placeholder="Tell us about yourself" {...field} />}
+            />
+            <div>
+              <Button type="submit" isLoading={isSubmitting}>
+                Submit
+              </Button>
+            </div>
+          </form>
         </Section>
 
         {/* DataTable */}
